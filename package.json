@@ -1,6 +1,6 @@
 {
   "name": "responsible-cooking-alliance",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "type": "module",
   "scripts": {
     "clean": "rm -rf dist-chrome; rm -rf dist-firefox",

@@ -64,8 +64,8 @@ VITE_API_SERVER_HOST=https://dietwise.ispatial.survey.ntua.gr VITE_AUTH_SERVER_H
 #### Package
 
 ```bash
-(cd dist-firefox/; zip -r ../../responsible-cooking-alliance-firefox.zip *)
-(cd dist-chrome/; zip -r ../../responsible-cooking-alliance-chrome.zip *)
+(cd dist-firefox/; zip -q -r ../../responsible-cooking-alliance-firefox.zip *)
+(cd dist-chrome/; zip -q -r  ../../responsible-cooking-alliance-chrome.zip *)
 # Sources:
 git archive --format=zip --output ../responsible-cooking-alliance-source.zip master
 ```
