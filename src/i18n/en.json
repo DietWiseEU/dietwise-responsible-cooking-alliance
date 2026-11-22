@@ -1,6 +1,7 @@
 {
 	"login": {
-		"loginLabel": "Login"
+		"loginLabel": "Login",
+		"loginFailed": "The login did not complete; please try again."
 	},
 	"config": {
 		"title": "Configuration",

@@ -1,5 +1,5 @@
 import { atom } from 'jotai';
-import { authService } from '@/auth/authService';
+import { authService, TokenRequestRejectedError } from '@/auth/authService';
 import { get } from '@/configuration/storage';
 import type { Tokens } from '@/configuration/model';
 
@@ -10,10 +10,21 @@ export const loadTokensAtom = atom(null, async (_, set) => {
 	set(tokensAtom, tokens);
 });
 
+/** The last login attempt failed, possibly in another extension page, e.g. the background script. */
+export const loginFailedAtom = atom(false);
+
+export const loadLoginFailedAtom = atom(null, async (_, set) => {
+	set(loginFailedAtom, (await get<boolean>('loginFailed')) === true);
+});
+
 export const loginAtom = atom(null, async (_, set) => {
-	const tokens = await authService.login();
-	if (tokens) {
-		set(tokensAtom, tokens);
+	try {
+		const tokens = await authService.login();
+		if (tokens) {
+			set(tokensAtom, tokens);
+		}
+	} catch (e) {
+		console.error('Login failed', e);
 	}
 });
 
@@ -32,7 +43,15 @@ export const ensureValidTokenAtom = atom(
 			return tokens.accessToken;
 		}
 
-		const refreshed = await authService.refresh(tokens.refreshToken);
+		let refreshed: Tokens;
+		try {
+			refreshed = await authService.refresh(tokens.refreshToken);
+		} catch (e) {
+			if (e instanceof TokenRequestRejectedError) {
+				await set(logoutAtom);
+			}
+			throw e;
+		}
 		set(tokensAtom, refreshed);
 		return refreshed.accessToken;
 	},

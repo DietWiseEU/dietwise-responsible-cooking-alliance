@@ -5,6 +5,9 @@ import { API_SERVER_HOST, AUTH_SERVER_HOST, type Tokens } from '@/configuration/
 
 const CLIENT_ID = 'rca';
 
+/** Keycloak answered the token request, refusing the grant; retrying the same request will not help. */
+export class TokenRequestRejectedError extends Error {}
+
 function isFirefoxExtension(): boolean {
 	return (
 		typeof browser !== 'undefined' &&
@@ -66,12 +69,33 @@ class AuthService {
 		return AUTH_SERVER_HOST;
 	}
 
+	private async requestTokens(body: URLSearchParams) {
+		const serverHost = await this.getServerHost();
+		const res = await fetch(`${serverHost}/protocol/openid-connect/token`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+			body,
+		});
+		if (res.status >= 500) {
+			throw new Error(`Token request failed with HTTP ${res.status}`);
+		}
+
+		const json = await res.json();
+		if (!res.ok) {
+			throw new TokenRequestRejectedError(
+				`Token request failed with HTTP ${res.status}: ${json.error_description ?? json.error}`,
+			);
+		}
+		return json;
+	}
+
 	async login(): Promise<Tokens | null> {
 		const { verifier, challenge } = await createPKCE();
 		const serverHost = await this.getServerHost();
 		const redirectUri = getRedirectUri();
 
 		await set('pkce_verifier', verifier);
+		await remove('loginFailed');
 
 		const params = new URLSearchParams({
 			client_id: CLIENT_ID,
@@ -105,8 +129,16 @@ class AuthService {
 	}
 
 	async handleCallback(code: string, redirectUri = getRedirectUri()) {
+		try {
+			return await this.exchangeCode(code, redirectUri);
+		} catch (e) {
+			await set('loginFailed', true);
+			throw e;
+		}
+	}
+
+	private async exchangeCode(code: string, redirectUri: string) {
 		const verifier = await get<string>('pkce_verifier');
-		const serverHost = await this.getServerHost();
 		if (!verifier) throw new Error('Missing PKCE verifier');
 
 		const body = new URLSearchParams({
@@ -117,13 +149,7 @@ class AuthService {
 			code_verifier: verifier,
 		});
 
-		const res = await fetch(`${serverHost}/protocol/openid-connect/token`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-			body,
-		});
-
-		const json = await res.json();
+		const json = await this.requestTokens(body);
 
 		const tokens: Tokens = {
 			accessToken: json.access_token,
@@ -133,25 +159,19 @@ class AuthService {
 
 		await set('tokens', tokens);
 		await remove('pkce_verifier');
+		await remove('loginFailed');
 
 		return tokens;
 	}
 
 	async refresh(refreshToken: string) {
-		const serverHost = await this.getServerHost();
 		const body = new URLSearchParams({
 			grant_type: 'refresh_token',
 			client_id: CLIENT_ID,
 			refresh_token: refreshToken,
 		});
 
-		const res = await fetch(`${serverHost}/protocol/openid-connect/token`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-			body,
-		});
-
-		const json = await res.json();
+		const json = await this.requestTokens(body);
 
 		const tokens: Tokens = {
 			accessToken: json.access_token,

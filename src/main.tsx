@@ -17,7 +17,12 @@ async function bootstrap() {
 	const params = new URLSearchParams(window.location.search);
 	const code = params.get('code');
 	if (typeof code === 'string') {
-		await authService.handleCallback(code);
+		try {
+			await authService.handleCallback(code);
+		} catch (e) {
+			// the failure is recorded, the login page will tell the user
+			console.error('Login failed', e);
+		}
 		window.history.replaceState(
 			{},
 			'Responsible Cooking Alliance',
