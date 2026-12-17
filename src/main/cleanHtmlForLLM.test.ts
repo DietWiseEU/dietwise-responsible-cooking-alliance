@@ -77,6 +77,14 @@ describe('cleanHtmlForLLM', () => {
 		expect(normalizeForAssert(output)).toBe('Some text');
 	});
 
+	it('keeps the text inside a form, since some sites (e.g. ASP.NET Web Forms) wrap the whole page in one', () => {
+		const input = wrapInHtml(
+			'<form action="/recipe.aspx"><h1>Frittata</h1><input value="typed"><button>Send</button><ul><li>4 eggs</li></ul></form>',
+		);
+		const { output } = cleanHtmlForLLM(input, { outputMinimalText: true });
+		expect(output).toBe('# Frittata\n\n- 4 eggs');
+	});
+
 	it('removes empty elements', () => {
 		const input = wrapInHtml('<section><h2> </h2><p></p><ul><li> </li><li>Item</li></ul></section>');
 		const { output } = cleanHtmlForLLM(input);

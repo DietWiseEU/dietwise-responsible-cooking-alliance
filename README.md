@@ -8,7 +8,7 @@ This project builds a browser plugin for Firefox and Chrome.
 
 Browser plugins are not the usual case of front-end development. Here are a few words on how to set up your development environment.
 
-Start with the usual routine procedure, install Node (latest LTS, 24.x for now) `npm install`.
+Start with the usual routine procedure, install Node (latest LTS, 26.x for now) `npm install`.
 
 Take a look at the build scripts:
 

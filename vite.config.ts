@@ -87,6 +87,8 @@ function copyManifestWithBackendHostPermissions(source: string, destination: str
 function browserStaticFilesPlugin(browser: string, backendHostPermissions: string[]) {
 	return {
 		name: 'browser-static-files',
+		// closeBundle also fires when a server closes, and Vitest runs one: without this, tests would write into dist-*
+		apply: 'build' as const,
 		closeBundle() {
 			const browserPublicDir = path.resolve(import.meta.dirname, `public-${browser}`);
 			const outDir = path.resolve(import.meta.dirname, `dist-${browser}`);
@@ -114,7 +116,14 @@ export default defineConfig(({ mode }) => {
 	const backendHostPermissions = getBackendHostPermissions(env);
 
 	return {
-		plugins: [react(), svgr(), eslintPlugin(), browserStaticFilesPlugin(browser, backendHostPermissions)],
+		// The ESLint plugin leaves behind a worker thread that keeps the process alive, so it is
+		// left out of test runs; `npm run lint` lints the whole project anyway.
+		plugins: [
+			react(),
+			svgr(),
+			...(mode === 'test' ? [] : [eslintPlugin()]),
+			browserStaticFilesPlugin(browser, backendHostPermissions),
+		],
 		resolve: {
 			tsconfigPaths: true,
 			alias: {

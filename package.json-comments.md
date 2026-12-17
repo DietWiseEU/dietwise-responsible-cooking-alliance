@@ -30,7 +30,7 @@ last long; if `eslint-plugin-react` stays stalled, consider replacing it.
 Must match the major version of `eslint` (`@eslint/js@10` has the peer `eslint@^10`). Held back together
 with `eslint`, see above.
 
-### @types/chrome - 0.2.9 - 0.3.7
+### @types/chrome - 0.2.9 - 0.3.10
 
 `@types/chrome@0.3.x` declares a global `declare var browser: typeof chrome;`. Our `tsconfig.json` loads
 both `chrome` and `firefox-webext-browser` types globally, so this clobbers the Firefox `browser`
@@ -40,6 +40,24 @@ because `skipLibCheck` is enabled.
 
 Upgrading requires separating the Chrome and Firefox typings (for example, not loading both globally),
 rather than just a version bump.
+
+### typescript - 6.0.3 - 7.0.2
+
+TypeScript 7.0 is the native (Go) compiler and ships no programmatic API: `require('typescript')` yields only
+`{ version, versionMajorMinor }`. `@typescript-eslint` needs that API, so it throws
+`typescript-eslint does not support TS 7.0.` on load and `npm run lint` fails completely. Its peer range
+(`typescript@">=4.8.4 <6.1.0"`, as of 8.76.0) excludes TypeScript 7, and overriding it does not help.
+
+Lint is the only blocker. Tried with 7.0.2: `tsc`, `vite build` and the tests all pass. The build is unaffected
+because `@nabla/vite-plugin-eslint` only applies to the dev server, where it would log the error above.
+
+The version is pinned exactly, because `^6.0.3` would also admit a 6.1, which is outside that peer range.
+
+Running TypeScript 7 for `tsc` next to TypeScript 6 for the linter is possible, but was rejected in the sibling
+`recipe-watch` project as not worth the complexity; see its `package.json-comments.md`.
+
+Upgrade once TypeScript 7.1, which brings a new API, is released and the peer range of `@typescript-eslint`
+includes it ([typescript-eslint#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)).
 
 ## ERESOLVE when updating @vitejs/plugin-react
 

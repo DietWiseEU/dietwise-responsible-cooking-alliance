@@ -93,8 +93,9 @@ export function cleanDocumentForLLM(doc: Document, options?: Partial<CleanOption
 
 	stats.removedComments += removeComments(body);
 
+	// Of a form only the controls are noise: some sites (e.g. ASP.NET Web Forms) wrap the whole page in one
 	body.querySelectorAll(
-		'script, style, noscript, template, iframe, frame, frameset, object, embed, form, input, textarea, select, button, svg, canvas, picture, source, meta, link, header, footer, nav, aside, share, ads, [aria-hidden="true"]',
+		'script, style, noscript, template, iframe, frame, frameset, object, embed, input, textarea, select, button, svg, canvas, picture, source, meta, link, header, footer, nav, aside, share, ads, [aria-hidden="true"]',
 	).forEach((n) => {
 		n.remove();
 		stats.removedNodes++;
